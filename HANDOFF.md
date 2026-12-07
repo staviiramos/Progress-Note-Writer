@@ -1,6 +1,6 @@
 # Handoff: current state and next steps
 
-Last updated 2026-11-16. Read `CLAUDE.md` first for architecture and ground rules.
+Last updated 2026-12-07. Read `CLAUDE.md` first for architecture and ground rules.
 
 ## Where things stand
 
@@ -16,6 +16,7 @@ Last updated 2026-11-16. Read `CLAUDE.md` first for architecture and ground rule
   - Risk card: "All denied", SI details (passive, plan, intent, means, prior attempt), access to lethal means, protective factors, overall risk level. If risk is blank, Generate asks first: mark all denied, or generate with "risk not assessed".
   - Diagnosis (shared with Intake) and per-goal "progress this session" feed a medical-necessity instruction.
   - Signature line (`pn.signature`) added under copied notes.
+  - No dash characters in any generated text (2026-12-07, owner's EMR rejects them): see `stripDashes` in CLAUDE.md.
   - Per-section Edit / Regenerate / Copy, a "Revise whole note" bar (Shorter, More detailed, More clinical, Plainer wording, custom), and Undo.
   - "Copy" and "Copy plain text" (no headings), "Print / Save as PDF", and "Client handout" (plain-language take-home summary, editable, printable with a blank name line).
   - Layout (2026-11-16): slim Note type + Format row, Session content first, every other card collapsible with a one-line summary, Generate pinned at the bottom of the form (Ctrl/Cmd+Enter), "Note completed" on the left of the toolbar away from Copy. Text streams in as it is written.
