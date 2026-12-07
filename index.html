@@ -931,7 +931,7 @@ window.PN_LIB = (() => {
   // Writer-defined note templates (headings only). Registered under "custom:<id>" so
   // buildPrompt and parseNote treat them like any other sectioned format.
   const cleanHeadings = (v) => (Array.isArray(v) ? v : String(v || '').split(/[\n,]+/))
-    .map((h) => String(h).replace(/[^A-Za-z0-9 &/'()\-]/g, '').trim().slice(0, 40)).filter(Boolean).slice(0, 12);
+    .map((h) => String(h).replace(/-/g, ' ').replace(/[^A-Za-z0-9 &/'()]/g, '').trim().slice(0, 40)).filter(Boolean).slice(0, 12);
   function registerTemplates(list) {
     (list || []).forEach((t) => {
       const sections = cleanHeadings(t.sections);
@@ -1169,11 +1169,25 @@ window.PN_LIB = (() => {
     'nuanced?': '', 'holistic(ally)?': 'comprehensive',
   };
 
+  // The Writer's EMR rejects any dash character, so generated text carries none.
+  // [TOKEN-NAME] placeholders keep theirs: fillTokens runs after scrubText and needs them.
+  const DASH = '[\\-\\u2010-\\u2015\\u2212\\uFE58\\uFE63\\uFF0D]';
+  const DASH_RULES = [
+    [new RegExp('^([ \\t]*)' + DASH + '+[ \\t]*', 'gm'), '$1'],                                // list markers
+    [new RegExp('\\b(\\d{1,4})' + DASH + '(\\d{1,2})' + DASH + '(\\d{1,4})\\b', 'g'), '$1/$2/$3'], // dates
+    [new RegExp('(\\d)[ \\t]*' + DASH + '+[ \\t]*(?=\\d)', 'g'), '$1 to '],                    // ranges: 3-4
+    [/(\S)[\-\u2010\u2011]+(?=\S)/g, '$1 '],                                                // self-efficacy
+    [new RegExp('[ \\t]*' + DASH + '+[ \\t]*', 'g'), ', '],                                   // em/en dash breaks
+  ];
+  function stripDashes(text) {
+    return text.split(/(\[[A-Z0-9-]+\])/).map((part, i) => i % 2 ? part
+      : DASH_RULES.reduce((t, [re, to]) => t.replace(re, to), part)).join('');
+  }
+
   function scrubText(text) {
     if (!text) return text;
     let out = text;
-    out = out.replace(/\s*—\s*/g, ', ');
-    out = out.replace(/(\D)\s*–\s*(\D)/g, '$1, $2');
+    out = stripDashes(out);
     out = out.replace(/[‘’]/g, "'").replace(/[“”]/g, '"');
     AI_BUZZWORDS.forEach((re) => {
       const srcKey = re.source.replace(/^\\b|\\b$/g, '');
@@ -1630,7 +1644,7 @@ window.PN_LIB = (() => {
   const EXAMPLE = {
     freeText: 'EXAMPLE ONLY, placeholder text. Client arrived on time. Reported feeling stressed about a work deadline and sleeping about five hours a night this week. Reviewed the thought record from last session; client completed three entries. Practiced a paced breathing exercise in session and client said it helped a little. Client agreed to keep a regular bedtime and to bring the thought record next week.',
     interventions: ['CBT', 'Psychoeducation', 'Skills Training'],
-    note: 'Subjective:\nClient reported stress related to a work deadline and sleeping about five hours per night this week.\n\nObjective:\nClient arrived on time and had completed three thought record entries since the last session.\n\nAssessment:\nWriter reviewed the thought record with Client and used skills training to practice paced breathing. Client stated the exercise helped a little. Risk: Client denied suicidal ideation, homicidal ideation and self-harm.\n\nPlan:\nClient agreed to keep a regular bedtime and to bring the thought record to the next session.',
+    note: 'Subjective:\nClient reported stress related to a work deadline and sleeping about five hours per night this week.\n\nObjective:\nClient arrived on time and had completed three thought record entries since the last session.\n\nAssessment:\nWriter reviewed the thought record with Client and used skills training to practice paced breathing. Client stated the exercise helped a little. Risk: Client denied suicidal ideation, homicidal ideation and self harm.\n\nPlan:\nClient agreed to keep a regular bedtime and to bring the thought record to the next session.',
   };
 
   // Prompts for revising an existing note. `context` is the original (already de-identified)

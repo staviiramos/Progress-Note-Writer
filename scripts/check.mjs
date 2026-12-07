@@ -295,5 +295,24 @@ for (const c of cases) {
 const scrubbed = L.scrubText('Writer will delve into goals — moreover, review plan.');
 check('scrubText removes em dash and buzzwords', !/—|delve|moreover/i.test(scrubbed), `output: ${scrubbed}`);
 
+// 4b. Generated text carries no dash characters (the Writer's EMR rejects them); placeholders survive.
+{
+  const DASHES = /[-\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/;
+  const samples = [
+    ['mid-word hyphen', 'Client practiced self-efficacy statements and follow-up tasks.', 'Client practiced self efficacy statements and follow up tasks.'],
+    ['dash list', 'Plan:\n- Continue CBT\n  – Review PHQ-9 next session\n• Keep log', 'Plan:\nContinue CBT\n Review PHQ 9 next session\n• Keep log'],
+    ['numeric range', 'Meets 3-4 times weekly for 45–50 minutes.', 'Meets 3 to 4 times weekly for 45 to 50 minutes.'],
+    ['date-like string', 'Screened on 2026-01-15 and 01-22-2026.', 'Screened on 2026/01/15 and 01/22/2026.'],
+    ['em and spaced dashes', 'Client engaged — then withdrew - and returned.', 'Client engaged, then withdrew, and returned.'],
+  ];
+  for (const [name, input, want] of samples) {
+    const got = L.scrubText(input);
+    check(`scrubText dash rule: ${name}`, got === want && !DASHES.test(got), `want: ${JSON.stringify(want)}\n      got:  ${JSON.stringify(got)}`);
+  }
+  const tok = L.scrubText('Target date [TARGET-DATE-1], review [REVIEW-DATE], co-occurring.');
+  check('scrubText keeps [TOKEN] placeholders for fillTokens', tok === 'Target date [TARGET-DATE-1], review [REVIEW-DATE], co occurring.', tok);
+  check('custom template headings carry no hyphens', L.cleanHeadings(['Follow-up', 'Self-care']).join('|') === 'Follow up|Self care');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
